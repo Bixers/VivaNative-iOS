@@ -1,0 +1,98 @@
+name: Build and test native iOS app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: Tunnel/go.mod
+      - run: bash scripts/build-tunnel.sh iphoneos
+      - name: Prepare Xcode project
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+          xcodegen generate
+      - name: Build unsigned iPhone app
+        run: |
+          set -o pipefail
+          xcodebuild -project VivaNative.xcodeproj -scheme VivaNative -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build | tee build.log
+      - name: Package IPA
+        run: |
+          mkdir -p package/Payload
+          cp -R build/Build/Products/Release-iphoneos/VivaNative.app package/Payload/
+          test -x package/Payload/VivaNative.app/VivaNative
+          file package/Payload/VivaNative.app/VivaNative | grep arm64
+          plutil -lint package/Payload/VivaNative.app/Info.plist
+          cd package
+          zip -qry ../VivaNative-1.2.6-unsigned.ipa Payload
+          cd ..
+          shasum -a 256 VivaNative-1.2.6-unsigned.ipa > SHA256.txt
+          unzip -t VivaNative-1.2.6-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VivaNative-unsigned
+          path: |
+            VivaNative-1.2.6-unsigned.ipa
+            SHA256.txt
+            VivaNative.xcodeproj
+            Tunnel/go.mod
+            Tunnel/go.sum
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: Tunnel/go.mod
+      - run: bash scripts/build-tunnel.sh iphonesimulator
+      - name: Prepare simulator
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          python3 scripts/select_simulator.py >> "$GITHUB_ENV"
+          xcodebuild -version
+      - name: Unit and UI tests
+        run: |
+          set -o pipefail
+          xcrun simctl boot "$SIMULATOR_ID" || true
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          xcodebuild -project VivaNative.xcodeproj -scheme VivaNative -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -derivedDataPath build-tests \
+            -resultBundlePath TestResults.xcresult -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- \
+            test | tee tests.log
+      - name: Export test evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          if [ -d TestResults.xcresult ]; then
+            xcrun xcresulttool export attachments --path TestResults.xcresult --output-path evidence || true
+            xcrun xcresulttool get test-results summary --path TestResults.xcresult > evidence/summary.json || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-test-evidence
+          path: |
+            evidence
+            tests.log

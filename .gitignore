@@ -1,0 +1,8 @@
+build/
+build-tests/
+package/
+*.ipa
+*.xcresult/
+*.xcodeproj/
+*.log
+.DS_Store
