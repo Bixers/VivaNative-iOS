@@ -6,11 +6,9 @@ on:
     paths-ignore: ['**.md']
 permissions:
   contents: read
-env:
-  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +56,7 @@ jobs:
           name: build-log
           path: build.log
   tests:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

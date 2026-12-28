@@ -202,8 +202,13 @@ final class FixtureProtocol: URLProtocol {
             }
         }
         if path.hasSuffix("/posts") && value("page[near]") == "42" && value("sort").isEmpty {
-            let window = (32...51).map { n in
-                Self.post(String(n), content: n == 42 ? "<p>现在用 Swift 写了一个离线阅读器，地铁里也能看文章了。</p>" : "<p>社区阅读与交流。</p>", authenticated: auth, authorID: n == 42 ? "2" : "1")
+            var window: [[String: Any]] = []
+            for number in 32...51 {
+                let isMatch = number == 42
+                let html: String = isMatch ? "<p>现在用 Swift 写了一个离线阅读器，地铁里也能看文章了。</p>" : "<p>社区阅读与交流。</p>"
+                let authorID: String = isMatch ? "2" : "1"
+                let row = Self.post(String(number), content: html, authenticated: auth, authorID: authorID)
+                window.append(row)
             }
             payload = ["data": window, "included": included, "links": ["prev": "https://bbs.viva-la-vita.org/posts?page[offset]=0"]]
         }
