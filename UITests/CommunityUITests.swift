@@ -232,9 +232,15 @@ final class CommunityUITests: XCTestCase {
         XCTAssertTrue(app.textFields["composerTitle"].exists || app.textViews["composerTitle"].exists)
     }
     func testComposeAndPublishDiscussion() {
-        login(); app.buttons["tab-0"].tap(); app.buttons["compose"].tap()
-        let title = app.textFields["composerTitle"].exists ? app.textFields["composerTitle"] : app.textViews["composerTitle"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5)); title.tap(); title.typeText("Native test topic")
+        login()
+        app.buttons["tab-0"].tap()
+        let button = app.buttons["compose"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: button)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 12), .completed)
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.navigationBars["发布讨论"].waitForExistence(timeout: 10))
+        let title = app.descendants(matching: .any).matching(identifier: "composerTitle").firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 8)); title.tap(); title.typeText("Native test topic")
         app.buttons["composerTag"].tap()
         app.buttons["社区交流"].tap()
         let editor = app.textViews["composerContent"]
