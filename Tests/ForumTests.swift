@@ -9,7 +9,7 @@ final class ForumTests: XCTestCase {
     func testRequestNeverUsesUntrustedPaginationOrigin() throws {
         let request = try api().request(path: "discussions", query: [.init(name: "filter[q]", value: "中文 & tag:community"), .init(name: "page[offset]", value: "20")], token: "secret")
         XCTAssertEqual(request.url?.scheme, "https")
-        XCTAssertEqual(request.url?.host, "bbs.viva-la-vita.org")
+        XCTAssertEqual(request.url?.host, "bbs2.viva-la-vita.org")
         XCTAssertEqual(request.url?.path, "/api/discussions")
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Token secret")
         XCTAssertThrowsError(try api().request(path: "https://example.org/steal", token: "secret"))
@@ -123,7 +123,7 @@ final class ForumTests: XCTestCase {
     func testImageOnlyReplyKeepsLazyLoadedSource() {
         let preview = TopicPreview(html: "<p><img data-original='/assets/reply.jpg'></p>")
         XCTAssertTrue(preview.excerpt.isEmpty)
-        XCTAssertEqual(preview.images.map(\.absoluteString), ["https://bbs.viva-la-vita.org/assets/reply.jpg"])
+        XCTAssertEqual(preview.images.map(\.absoluteString), ["https://bbs2.viva-la-vita.org/assets/reply.jpg"])
     }
     func testPreviewKeepsHiddenContentClosedAndLegacyBookmarksDecode() async throws {
         let preview = TopicPreview(html: "<p>公开摘要</p><details>秘密<img src='/secret.png'></details><img src='/visible.png'><video src='https://example.org/v.mp4'></video><script>bad()</script>")

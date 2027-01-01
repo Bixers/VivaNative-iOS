@@ -53,6 +53,23 @@ func TestVideoRangeRedirectAndScope(t *testing.T) {
 		t.Fatal("foreign cookies")
 	}
 }
+func TestMirrorAttachmentOrigin(t *testing.T) {
+	const host = "https://bbs2.viva-la-vita.org/"
+	e, err := videoEngine(host+"api/fof/download/file/1/test", "session=example", "mp4", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.close()
+	if e.referrer() != host {
+		t.Fatal("wrong mirror referrer")
+	}
+	for _, u := range []string{host + "assets/a.mp4", "https://bbs2.viva-la-vita.org.example/api/fof/download/id", "https://bbs2.viva-la-vita.org:8443/api/fof/download/id"} {
+		if _, err := videoEngine(u, "session=example", "mp4", nil); err == nil {
+			t.Fatal("incorrect cookie scope")
+		}
+	}
+}
+
 func TestPlaylistLocalSegmentsAndKeys(t *testing.T) {
 	e, err := videoEngine("https://cdn.example/catalog/main.m3u8", "", "m3u8", transportFunc(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/vnd.apple.mpegurl"}}, Body: io.NopCloser(strings.NewReader("#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\nchunk.m4s\n#EXT-X-ENDLIST")), Request: r}, nil

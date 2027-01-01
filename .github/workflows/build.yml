@@ -37,15 +37,15 @@ jobs:
           file package/Payload/VivaNative.app/VivaNative | grep arm64
           plutil -lint package/Payload/VivaNative.app/Info.plist
           cd package
-          zip -qry ../VivaNative-1.2.6-unsigned.ipa Payload
+          zip -qry ../VivaNative-1.2.7-unsigned.ipa Payload
           cd ..
-          shasum -a 256 VivaNative-1.2.6-unsigned.ipa > SHA256.txt
-          unzip -t VivaNative-1.2.6-unsigned.ipa
+          shasum -a 256 VivaNative-1.2.7-unsigned.ipa > SHA256.txt
+          unzip -t VivaNative-1.2.7-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: VivaNative-unsigned
           path: |
-            VivaNative-1.2.6-unsigned.ipa
+            VivaNative-1.2.7-unsigned.ipa
             SHA256.txt
             VivaNative.xcodeproj
             Tunnel/go.mod

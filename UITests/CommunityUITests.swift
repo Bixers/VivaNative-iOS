@@ -447,6 +447,7 @@ final class CommunityUITests: XCTestCase {
         app.buttons["my-settings"].tap()
         app.buttons["network-settings"].tap()
         XCTAssertTrue(app.navigationBars["网络设置"].waitForExistence(timeout: 5))
+        capture("phone-network-direct")
         app.buttons["import-fixture"].tap()
         let fastest = app.buttons["network-node-1"]
         XCTAssertTrue(fastest.waitForExistence(timeout: 6))

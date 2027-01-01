@@ -176,7 +176,7 @@ func (e *engine) media(w http.ResponseWriter,r *http.Request){
     if ext==""{ext=strings.TrimPrefix(strings.ToLower(path.Ext(req.URL.Path)),".")}
     if primary && e.cookie!="" {req.Header.Set("Cookie",e.cookie)}
     req.Header.Set("Referer",e.referrer())
-    req.Header.Set("User-Agent","VivaNative/1.2.6 (iOS)")
+    req.Header.Set("User-Agent","VivaNative/1.2.7 (iOS)")
     req.Header.Set("Accept-Encoding","identity")
     if v:=r.Header.Get("Range");v!="" && ext!="m3u8" {req.Header.Set("Range",v)}
     if primary && e.cookie!="" && ext!="m3u8" && (req.Method=="HEAD" || req.Header.Get("Range")!="") {

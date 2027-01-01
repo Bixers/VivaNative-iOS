@@ -3,7 +3,7 @@ import ImageIO
 
 final class OriginGuard: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        guard let url = request.url, url.scheme == "https", url.host == "bbs.viva-la-vita.org", url.port == nil || url.port == 443, url.path.hasPrefix("/api") else {
+        guard let url = request.url, ForumSite.sameOrigin(task.originalRequest?.url, url), url.path == "/api" || url.path.hasPrefix("/api/") else {
             completionHandler(nil); return
         }
         completionHandler(request)
@@ -11,7 +11,7 @@ final class OriginGuard: NSObject, URLSessionTaskDelegate {
 }
 
 struct ForumAPI {
-    static let baseURL = URL(string: "https://bbs.viva-la-vita.org/api/")!
+    static let baseURL = ForumSite.mirror.api
     let injectedSession: URLSession?
     var session: URLSession { injectedSession ?? ForumNetwork.shared.current.api }
     let cache: ReadingCache
@@ -34,10 +34,10 @@ struct ForumAPI {
         return result
     }
     func request(path: String, query: [URLQueryItem] = [], method: String = "GET", body: [String: Any]? = nil, token: String? = nil) throws -> URLRequest {
-        // All authenticated requests are built against the fixed HTTPS origin.
+        // Build with the preferred origin. The transport selects the final host.
         // The server's pagination links currently use http:// and omit /api; never follow them.
         guard !path.contains("://"), !path.contains(".."), !path.hasPrefix("/") else { throw ForumError.message("无效的接口路径。") }
-        var components = URLComponents(url: Self.baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        var components = URLComponents(url: path.isEmpty ? Self.baseURL : Self.baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query }
         var request = URLRequest(url: components.url!)
         request.httpMethod = method
@@ -60,13 +60,15 @@ struct ForumAPI {
         }
         return data
     }
-    private func perform(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        let route = ForumNetwork.shared.current
-        defer { withExtendedLifetime(route) {} }
+    func perform(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let (data, response): (Data, URLResponse)
         if let injectedSession { (data, response) = try await injectedSession.data(for: request) }
         else if request.httpMethod == "GET" { (data, response) = try await ForumNetwork.shared.read(request) }
-        else { (data, response) = try await route.api.data(for: request) }
+        else {
+            (data, response) = try await ForumNetwork.shared.submit(request, manager: NodeManager.shared) { route, routed in
+                try await route.api.data(for: routed)
+            }
+        }
         try validate(data, response)
         return (data, response)
     }

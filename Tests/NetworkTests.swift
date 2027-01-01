@@ -28,6 +28,8 @@ final class NetworkTests: XCTestCase {
         defer { VivaSetActive(1); ForumNetwork.shared.install(old) }
         let manager = NodeManager(testScores: [0: 50])
         await manager.importNodes("vless://\(id)@127.0.0.1:9999?security=none#Local")
+        XCTAssertNil(ForumNetwork.shared.current.tunnel)
+        _ = try? manager.fallback(after: ForumNetwork.shared.current)
         let first = ForumNetwork.shared.current
         manager.select(0)
         let second = ForumNetwork.shared.current
@@ -41,6 +43,9 @@ final class NetworkTests: XCTestCase {
         XCTAssertTrue(manager.profile.enabled)
         XCTAssertThrowsError(try ForumTunnel(node: XCTUnwrap(manager.profile.active)))
         manager.reconnectForForeground()
+        XCTAssertNil(ForumNetwork.shared.current.tunnel)
+        XCTAssertEqual(ForumNetwork.shared.current.site, .mirror)
+        _ = try manager.fallback(after: ForumNetwork.shared.current)
         XCTAssertNotNil(ForumNetwork.shared.current.tunnel)
         XCTAssertNotNil(ForumNetwork.shared.current.playbackURL(asset))
         XCTAssertNil(first.playbackURL(asset))
@@ -77,6 +82,8 @@ final class NetworkTests: XCTestCase {
         let links = (0..<7).map { "vless://\(id)@node\($0).example:443?security=tls#Node\($0)" }
         await manager.importNodes(links.joined(separator: "\n"))
         XCTAssertEqual(manager.profile.selected, 5)
+        XCTAssertNil(ForumNetwork.shared.current.tunnel)
+        _ = try? manager.fallback(after: ForumNetwork.shared.current)
         let first = ForumNetwork.shared.current
         manager.testScores[6] = 125
         await manager.recover(first, failed: false)

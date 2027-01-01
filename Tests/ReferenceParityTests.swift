@@ -68,7 +68,7 @@ final class ReferenceParityTests: XCTestCase {
         let doc = try document(["data": [], "links": ["next": "http://untrusted.example/posts?page%5Boffset%5D=40"]])
         XCTAssertEqual(doc.nextOffset, 40)
         let request = try api().request(path: "posts", query: [.init(name: "page[offset]", value: String(try XCTUnwrap(doc.nextOffset)))], token: "fixture")
-        XCTAssertEqual(request.url?.host, "bbs.viva-la-vita.org")
+        XCTAssertEqual(request.url?.host, "bbs2.viva-la-vita.org")
     }
     func testInternalDiscussionLinksValidateOriginAndTarget() {
         XCTAssertEqual(ForumLink.destination(URL(string: "https://bbs.viva-la-vita.org/d/123-title/17")!)?.number, 17)
@@ -89,7 +89,7 @@ final class ReferenceParityTests: XCTestCase {
     }
     func testProtectedAttachmentRequiresPostAndCSRFAndScopesCookies() throws {
         let id = "123e4567-e89b-12d3-a456-426614174000"
-        let forum = try XCTUnwrap(HTTPCookie(properties: [.domain: "bbs.viva-la-vita.org", .path: "/", .name: "flarum_session", .value: "fixture-session", .secure: "TRUE"]))
+        let forum = try XCTUnwrap(HTTPCookie(properties: [.domain: "bbs2.viva-la-vita.org", .path: "/", .name: "flarum_session", .value: "fixture-session", .secure: "TRUE"]))
         let unrelated = try XCTUnwrap(HTTPCookie(properties: [.domain: "other.example", .path: "/", .name: "unrelated", .value: "must-not-send"]))
         let request = try AttachmentSession.request(uuid: id, postID: "123", csrf: "csrf_test", cookies: [forum, unrelated])
         XCTAssertEqual(request.url?.path, "/api/fof/download/" + id + "/123/csrf_test")

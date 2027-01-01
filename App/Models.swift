@@ -98,7 +98,7 @@ struct Topic: Identifiable, Codable, Equatable {
     var preview: TopicPreview?
     var id: String { resource.id }
     var title: String { resource.text("title") }
-    var url: URL { URL(string: "https://bbs.viva-la-vita.org/d/\(id)")! }
+    var url: URL { ForumNetwork.shared.current.site.home.appendingPathComponent("d/\(id)") }
     init(_ r: Resource, in document: Document) {
         resource = r; author = document.user(for: r)
         tags = r.related("tags").compactMap { document.find("tags", $0) }

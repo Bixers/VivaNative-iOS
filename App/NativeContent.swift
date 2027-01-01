@@ -16,10 +16,10 @@ struct ContentBlock: Identifiable {
 
 enum NativeHTML {
     static func safeURL(_ value: String) -> URL? {
-        guard !value.isEmpty, let url = URL(string: value, relativeTo: URL(string: "https://bbs.viva-la-vita.org/"))?.absoluteURL,
+        guard !value.isEmpty, let url = URL(string: value, relativeTo: ForumSite.mirror.home)?.absoluteURL,
               ["https", "http", "mailto"].contains(url.scheme?.lowercased() ?? "") else { return nil }
         // All remote media and navigation use TLS when a site HTTP URL appears in stored posts.
-        if url.scheme == "http", url.host == "bbs.viva-la-vita.org" {
+        if url.scheme == "http", let host = url.host, ForumSite(rawValue: host.lowercased()) != nil {
             var c = URLComponents(url: url, resolvingAgainstBaseURL: false); c?.scheme = "https"; return c?.url
         }
         return url

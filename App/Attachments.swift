@@ -68,7 +68,7 @@ private final class UploadProgress: NSObject, URLSessionTaskDelegate {
         if totalBytesExpectedToSend > 0 { progress(Double(totalBytesSent) / Double(totalBytesExpectedToSend)) }
     }
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        guard let u = request.url, u.scheme == "https", u.host == "bbs.viva-la-vita.org", u.port == nil || u.port == 443, u.path.hasPrefix("/api/") else { completionHandler(nil); return }
+        guard let u = request.url, ForumSite.sameOrigin(task.originalRequest?.url, u), u.path.hasPrefix("/api/") else { completionHandler(nil); return }
         completionHandler(request)
     }
 }
@@ -85,9 +85,14 @@ extension ForumAPI {
         var request = try request(path: "fof/upload", method: "POST", token: token)
         request.timeoutInterval = 1200
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        let route = ForumNetwork.shared.current
-        defer { withExtendedLifetime(route) {} }
-        let (data, response) = try await (injectedSession ?? route.api).upload(for: request, fromFile: multipart, delegate: UploadProgress(progress))
+        let (data, response): (Data, URLResponse)
+        if let injectedSession {
+            (data, response) = try await injectedSession.upload(for: request, fromFile: multipart, delegate: UploadProgress(progress))
+        } else {
+            (data, response) = try await ForumNetwork.shared.submit(request, manager: NodeManager.shared) { route, routed in
+                try await route.api.upload(for: routed, fromFile: multipart, delegate: UploadProgress(progress))
+            }
+        }
         try validate(data, response)
         let document = try JSONDecoder().decode(Document.self, from: data)
         guard let resource = document.data.first, resource.type == "files", !resource.text("bbcode").isEmpty else {

@@ -14,7 +14,7 @@ import (
 type sampleVideoTransport struct{ data []byte }
 
 func (s sampleVideoTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	if req.URL.Host == "bbs.viva-la-vita.org" {
+	if req.URL.Host == "bbs2.viva-la-vita.org" {
 		if req.Header.Get("Cookie") != "flarum_remember=synthetic-test-token" {
 			return &http.Response{StatusCode: 403, Body: http.NoBody, Request: req}, nil
 		}
@@ -30,7 +30,7 @@ func (s sampleVideoTransport) RoundTrip(req *http.Request) (*http.Response, erro
 }
 func init() {
 	simulatorVideo = func(raw string) http.RoundTripper {
-		if raw != "https://fixture.invalid/test-pattern.mp4" && raw != "https://bbs.viva-la-vita.org/api/fof/download/123e4567-e89b-12d3-a456-426614174000.10001.1800000000.abcdefghijklmnopqrstuv0123456789/1/synthetic-video-csrf" {
+		if raw != "https://fixture.invalid/test-pattern.mp4" && raw != "https://bbs2.viva-la-vita.org/api/fof/download/123e4567-e89b-12d3-a456-426614174000.10001.1800000000.abcdefghijklmnopqrstuv0123456789/1/synthetic-video-csrf" {
 			return nil
 		}
 		// Synthetic H.264 color bars generated with ffmpeg testsrc, simulator only.

@@ -129,8 +129,8 @@ final class ForumRoute: @unchecked Sendable {
         return config
     }
     func playbackURL(_ url: URL) -> URL? {
-        if let tunnel { return tunnel.media(url) }
-        return blocked ? nil : url
+        if let tunnel { return tunnel.media(site.resolve(url)) }
+        return blocked ? nil : site.resolve(url)
     }
 }
 private final class BlockedConnection: URLProtocol {
@@ -150,10 +150,27 @@ final class ForumNetwork: @unchecked Sendable {
     // A slow GET can trigger a shared probe. A response that arrives during
     // the probe must be returned immediately, without waiting on other nodes.
     func read(_ request: URLRequest, image: Bool = false) async throws -> (Data, URLResponse) {
-        let original = current
+        let manager = await NodeManager.shared
+        guard request.httpMethod == "GET" else { throw URLError(.badURL) }
+        if ForumSite.origin(request.url) == nil {
+            guard image else { throw URLError(.badURL) }
+            return try await fetch(request, image: true, via: current)
+        }
+        return try await withReadRoute(manager: manager) { route in
+            var routed = route.site.resolve(request)
+            if route.site == .mirror { routed.timeoutInterval = image ? 12 : 6 }
+            let result = try await fetch(routed, image: image, via: route)
+            if route.site == .mirror && ForumSite.unavailable(result.1, data: result.0, image: image) {
+                throw URLError(.badServerResponse)
+            }
+            return result
+        }
+    }
+
+    private func fetch(_ request: URLRequest, image: Bool, via original: ForumRoute) async throws -> (Data, URLResponse) {
         defer { withExtendedLifetime(original) {} }
         let session = image ? original.images : original.api
-        guard request.httpMethod == "GET", original.tunnel != nil, await NodeManager.shared.automatic else {
+        guard original.tunnel != nil, await NodeManager.shared.automatic else {
             return try await session.data(for: request)
         }
         let operation = Task { try await session.data(for: request) }

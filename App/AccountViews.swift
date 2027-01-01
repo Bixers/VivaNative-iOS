@@ -28,7 +28,7 @@ struct LoginView: View {
                 } footer: { Text("密码只发送至论坛用于登录，不保存在本机；登录令牌保存在 iOS 钥匙串中。") }
                 Section {
                     NavigationLink("创建论坛账号") { RegistrationView() }
-                    Link("找回密码", destination: URL(string: "https://bbs.viva-la-vita.org/")!)
+                    Link("找回密码", destination: ForumNetwork.shared.current.site.home)
                 } footer: { Text("如果论坛要求安全验证，会提示在系统浏览器完成。") }
             }.scrollContentBackground(.hidden).background(Theme.canvas).navigationTitle("登录").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() }.disabled(busy) } }

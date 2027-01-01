@@ -36,13 +36,13 @@ extension VideoSource {
         return value.isEmpty || (value as NSString).pathExtension.isEmpty ? "视频.\(ext)" : String(value.prefix(120))
     }
     func key(owner: String) -> String {
-        let input = owner + "|" + (attachmentID.flatMap(AttachmentSession.fileID) ?? url.absoluteString)
+        let input = owner + "|" + (attachmentID.flatMap(AttachmentSession.fileID) ?? ForumSite.main.resolve(url).absoluteString)
         return SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
     func open(postID: String?, token: String?) async throws -> VideoStream {
-        let request = try await request(postID: postID, token: token)
+        let (request, route) = try await request(postID: postID, token: token)
         try Task.checkCancellation()
-        return try VideoStream(request: request, route: ForumNetwork.shared.current, ext: ext, referrer: referrer)
+        return try VideoStream(request: request, route: route, ext: ext, referrer: request.value(forHTTPHeaderField: "Referer") ?? referrer)
     }
 }
 

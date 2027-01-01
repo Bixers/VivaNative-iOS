@@ -34,7 +34,7 @@ actor ReadingCache {
 
     func key(_ url: URL, token: String?, kind: Kind) -> Key {
         let scope = token.map { "session:" + $0 } ?? "guest"
-        let bytes = Data((scope + "\u{0}" + kind.rawValue + "\u{0}" + url.absoluteString).utf8)
+        let bytes = Data((scope + "\u{0}" + kind.rawValue + "\u{0}" + ForumSite.main.resolve(url).absoluteString).utf8)
         let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         return Key(kind: kind, name: hash, generation: generation)
     }

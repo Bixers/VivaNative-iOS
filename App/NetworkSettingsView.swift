@@ -22,22 +22,34 @@ struct NetworkSettingsView: View {
     private var profile: NetworkProfile { manager.profile }
     var body: some View {
         Form {
+            Section {
+                LabeledContent("当前连接") {
+                    Text(manager.usingMain ? "主站 · 应用内代理" : "备用站 · 直连")
+                        .foregroundStyle(Theme.tint).accessibilityIdentifier("forum-route")
+                }
+                LabeledContent("论坛地址", value: manager.usingMain ? ForumSite.main.rawValue : ForumSite.mirror.rawValue)
+                if manager.usingMain {
+                    Button("重新尝试直连") { Task { await manager.retryMirror() } }
+                }
+            } footer: {
+                Text(manager.usingMain ? "每 3 分钟检查一次备用站，恢复后自动直连。" : "优先直连备用站。启用主站备用代理后，备用站无法访问时自动切换到主站。")
+            }
             if !profile.nodes.isEmpty {
                 Section {
-                    Toggle("应用内代理", isOn: Binding(get: { profile.enabled }, set: manager.setEnabled))
+                    Toggle("主站备用代理", isOn: Binding(get: { profile.enabled }, set: manager.setEnabled))
                         .accessibilityIdentifier("proxy-enabled")
                     if profile.enabled {
                         Toggle("自动切换节点", isOn: Binding(get: { profile.automatic }, set: manager.setAutomatic))
                             .accessibilityIdentifier("proxy-auto")
-                        LabeledContent("当前节点") {
+                        LabeledContent("主站节点") {
                             Text(profile.active?.name ?? "未选择").multilineTextAlignment(.trailing).foregroundStyle(Theme.tint)
                         }
                     }
                 } footer: {
-                    if profile.enabled { Text("进入 App 自动连接，切到后台自动断开。上传、下载时请保持 App 在前台。") }
+                    if profile.enabled { Text("切到后台自动断开代理。上传、下载时请保持 App 在前台。") }
                     if profile.nodes.count == 1 { Text("当前只有一个节点。导入含多个 VLESS 节点的订阅后即可自动切换。") }
                     else if profile.enabled && profile.automatic {
-                        Text("论坛或图片加载超过 4 秒，或连接失败时，自动比较候选节点。正在发布的内容不会重复提交。")
+                        Text("使用代理时，论坛或图片加载超过 4 秒，或连接失败时，自动比较候选节点。正在发布的内容不会重复提交。")
                     } else { Text("代理只作用于本 App。可随时重新开启自动切换。") }
                 }
             }
@@ -70,7 +82,7 @@ struct NetworkSettingsView: View {
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     .focused($editing).privacySensitive().accessibilityIdentifier("subscription-input")
                 Button { editing = false; if profile.nodes.isEmpty { submit() } else { replacing = true } } label: {
-                    Label(profile.nodes.isEmpty ? "导入并启用" : "替换订阅", systemImage: "square.and.arrow.down")
+                    Label(profile.nodes.isEmpty ? "导入并启用备用代理" : "替换订阅", systemImage: "square.and.arrow.down")
                         .frame(minHeight: 44)
                 }.disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("import-nodes")
                 #if DEBUG

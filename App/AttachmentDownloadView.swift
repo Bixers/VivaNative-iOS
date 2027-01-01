@@ -19,7 +19,7 @@ final class DownloadRedirects: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         guard request.url?.scheme == "https" else { completionHandler(nil); return }
         var next = request
-        if request.url?.host != "bbs.viva-la-vita.org" || (request.url?.port != nil && request.url?.port != 443) {
+        if !ForumSite.sameOrigin(task.originalRequest?.url, request.url) {
             next.setValue(nil, forHTTPHeaderField: "Authorization")
             next.setValue(nil, forHTTPHeaderField: "Cookie")
         }
@@ -65,25 +65,26 @@ struct AttachmentDownloadView: View {
         guard !busy else { return }
         if let uuid, AttachmentSession.fileID(uuid) == nil { return }
         busy = true; error = nil; defer { busy = false }
-        let route = ForumNetwork.shared.current
-        defer { withExtendedLifetime(route) {} }
-        let config = route.configuration()
-        config.httpShouldSetCookies = false
-        let delegate = DownloadRedirects()
-        delegate.progress = { value in Task { @MainActor in progress = value } }
-        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
         do {
+            let route: ForumRoute
             var request: URLRequest
             if let uuid {
                 guard let postID, let token = store.token else { throw ForumError.message("请登录并从具体帖子中下载附件。") }
-                request = try await AttachmentSession.prepare(uuid: uuid, postID: postID, token: token)
+                (request, route) = try await AttachmentSession.prepare(uuid: uuid, postID: postID, token: token)
             }
             else if let mediaURL, mediaURL.scheme == "https" {
                 if mediaURL.pathExtension.lowercased() == "m3u8" { throw ForumError.message("此视频是分段流媒体，不能直接另存为单个视频文件。可以在线播放。") }
-                request = URLRequest(url: mediaURL)
+                route = try await NodeManager.shared.routeForTransfer()
+                request = URLRequest(url: route.site.resolve(mediaURL))
             } else { throw ForumError.message("该文件不提供可直接下载的 HTTPS 地址。") }
             try Task.checkCancellation()
+            defer { withExtendedLifetime(route) {} }
+            let config = route.configuration()
+            config.httpShouldSetCookies = false
+            let delegate = DownloadRedirects()
+            delegate.progress = { value in Task { @MainActor in progress = value } }
+            let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+            defer { session.invalidateAndCancel() }
             request.timeoutInterval = 1200
             let (temporary, response) = try await session.download(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {

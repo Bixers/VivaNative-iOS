@@ -28,7 +28,7 @@ final class FixtureProtocol: URLProtocol {
         Self.lock.lock(); defer { Self.lock.unlock() }
         let url = request.url!
         let path = url.path
-        if url.host == "bbs.viva-la-vita.org", path == "/" {
+        if ForumSite.origin(url) != nil, path == "/" {
             client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type":"text/html"])!, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: Data(#"{"csrfToken":"synthetic-video-csrf"}"#.utf8))
             client?.urlProtocolDidFinishLoading(self)

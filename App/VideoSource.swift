@@ -6,7 +6,7 @@ struct VideoSource: Hashable {
     var attachmentID: String? = nil
     var filename: String = ""
     var fileSize: String = ""
-    var referrer: String = "https://bbs.viva-la-vita.org/"
+    var referrer: String = ForumSite.mirror.home.absoluteString
     static func sharedClip(_ text: String) -> VideoSource? {
         guard text.utf8.count < 32768,
               let values = try? JSONDecoder().decode([String:String].self, from: Data(text.utf8)),
@@ -75,18 +75,21 @@ struct VideoSource: Hashable {
         return hasVideo ? ("video.mp4", size(after: "video.mp4")) : nil
     }
 
-    func request(postID: String?, token: String?) async throws -> URLRequest {
+    func request(postID: String?, token: String?) async throws -> (URLRequest, ForumRoute) {
+        let route: ForumRoute
         var request: URLRequest
         if let attachmentID {
             guard let token, !token.isEmpty, let postID else { throw ForumError.unauthorized }
-            request = try await AttachmentSession.prepare(uuid: attachmentID, postID: postID, token: token)
+            (request, route) = try await AttachmentSession.prepare(uuid: attachmentID, postID: postID, token: token)
         } else {
             guard url.scheme == "https", url.user == nil else { throw URLError(.badURL) }
-            request = URLRequest(url: url)
+            route = try await NodeManager.shared.routeForTransfer()
+            request = URLRequest(url: route.site.resolve(url))
         }
-        request.setValue("https://bbs.viva-la-vita.org/", forHTTPHeaderField: "Referer")
-        request.setValue("VivaNative/1.2.6 (iOS)", forHTTPHeaderField: "User-Agent")
-        return request
+        let origin = URL(string: referrer).map { route.site.resolve($0) } ?? route.site.home
+        request.setValue(origin.absoluteString, forHTTPHeaderField: "Referer")
+        request.setValue("VivaNative/1.2.7 (iOS)", forHTTPHeaderField: "User-Agent")
+        return (request, route)
     }
 }
 

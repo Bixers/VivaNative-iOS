@@ -28,7 +28,7 @@ struct RegistrationView: View {
                 Section {
                     Label("完成论坛安全验证", systemImage: "checkmark.shield")
                     Text("论坛注册需要验证码，请在系统浏览器完成注册，然后返回 App 登录。")
-                    Link("前往论坛注册", destination: URL(string: "https://bbs.viva-la-vita.org/")!)
+                    Link("前往论坛注册", destination: ForumNetwork.shared.current.site.home)
                 }
             } else {
                 Section("账号资料") {

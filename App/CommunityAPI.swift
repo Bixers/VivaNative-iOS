@@ -60,10 +60,7 @@ extension ForumAPI {
         var data = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"avatar\"; filename=\"avatar.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".utf8)
         data.append(image); data.append(Data("\r\n--\(boundary)--\r\n".utf8))
         request.httpBody = data
-        let route = ForumNetwork.shared.current
-        defer { withExtendedLifetime(route) {} }
-        let (responseData, response) = try await (injectedSession ?? route.api).data(for: request)
-        try validate(responseData, response)
+        _ = try await perform(request)
         await cache.clear()
     }
     func delete(type: String, id: String, token: String) async throws {

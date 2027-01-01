@@ -25,7 +25,7 @@ func videoEngine(raw, cookie, ext string, transport http.RoundTripper) (*engine,
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
 		return nil, errors.New("invalid video URL")
 	}
-	if cookie != "" && (u.Hostname() != "bbs.viva-la-vita.org" || (u.Port() != "" && u.Port() != "443") || !strings.HasPrefix(u.Path, "/api/fof/download/")) {
+	if cookie != "" && ((u.Hostname() != "bbs.viva-la-vita.org" && u.Hostname() != "bbs2.viva-la-vita.org") || (u.Port() != "" && u.Port() != "443") || !strings.HasPrefix(u.Path, "/api/fof/download/")) {
 		return nil, errors.New("invalid session origin")
 	}
 	switch ext {
@@ -41,6 +41,9 @@ func videoEngine(raw, cookie, ext string, transport http.RoundTripper) (*engine,
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	e := &engine{ctx: ctx, cancel: cancel, video: raw, cookie: cookie, extension: ext, conns: map[net.Conn]bool{}}
+	if cookie != "" {
+		e.origin = "https://" + u.Host + "/"
+	}
 	e.client = &http.Client{Transport: transport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		r.Header.Del("Cookie")
 		r.Header.Del("Authorization")

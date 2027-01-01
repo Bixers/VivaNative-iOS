@@ -9,5 +9,5 @@ xcodebuild -project VivaNative.xcodeproj -scheme VivaNative -configuration Relea
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build
 mkdir -p package/Payload
 cp -R build/Build/Products/Release-iphoneos/VivaNative.app package/Payload/
-(cd package && zip -qry ../VivaNative-1.2.6-unsigned.ipa Payload)
-shasum -a 256 VivaNative-1.2.6-unsigned.ipa
+(cd package && zip -qry ../VivaNative-1.2.7-unsigned.ipa Payload)
+shasum -a 256 VivaNative-1.2.7-unsigned.ipa
